@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safe Space 💬</title>
+  <style>
+     :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: lab(21.83% 17.54 -27.98);
+      --accent2: hsl(248, 51%, 35%);
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      background-image: url(SS\ bg.png);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 2rem auto;
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      padding: 25px 30px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      color: var(--accent2);
+      margin-bottom: 10px;
+    }
+    p {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0;
+    }
+    form {
+      margin-top: 1rem;
+    }
+    input, textarea, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #0f172a;
+      color: var(--text);
+    }
+    button {
+      background: linear-gradient(to right, var(--accent2), var(--accent));
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      border: none;
+    }
+    button:hover {
+      opacity: 0.85;
+    }
+    .rant {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 15px;
+      border-left: 4px solid var(--accent);
+    }
+    .rant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .rant-title {
+      font-weight: bold;
+      margin-top: 5px;
+      font-size: 1.1rem;
+      color: #f8fafc;
+    }
+    .rant-body {
+      margin-top: 8px;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+    .rant-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .rant-actions button {
+      flex: 1;
+      padding: 6px;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--muted);
+    }
+    .rant-actions button:hover {
+      background: #1e293b;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .controls input {
+      flex: 2;
+    }
+    .controls select {
+      flex: 1;
+    }
+    .reply-box {
+      margin-top: 10px;
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .reply {
+      background: #0f172a;
+      border-left: 3px solid var(--accent2);
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      color: #cbd5e1;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Safe Space 💬</h1>
+    <p>Share your thoughts freely — judgment-free zone.</p>
+
+    <form id="rantForm">
+      <input type="text" id="nickname" placeholder="Nickname (optional)" maxlength="30" />
+      <input type="text" id="title" placeholder="Title (optional)" maxlength="80" />
+      <textarea id="body" rows="5" placeholder="What’s on your mind?" maxlength="800"></textarea>
+      <button type="submit">Post</button>
+    </form>
+
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search posts..." />
+      <select id="sort">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="top">Top Rated</option>
+      </select>
+    </div>
+
+    <div id="rants"></div>
+
+    <footer>Safe Space © 2025 — a place for peace of mind 🕊️</footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("rantForm");
+    const rantsDiv = document.getElementById("rants");
+    const searchInput = document.getElementById("search");
+    const sortSelect = document.getElementById("sort");
+
+    let rants = JSON.parse(localStorage.getItem("safe_space_v1")) || [];
+
+    function saveRants() {
+      localStorage.setItem("safe_space_v1", JSON.stringify(rants));
+    }
+
+    function sanitize(text) {
+      return text.trim();
+    }
+
+    function moderate(text) {
+      const bad = ["badword1", "badword2", "idiot"];
+      let out = text;
+      bad.forEach((w) => {
+        const re = new RegExp(w, "gi");
+        out = out.replace(re, "****");
+      });
+      return out;
+    }
+
+    function renderRants() {
+      rantsDiv.innerHTML = "";
+      let filtered = rants.filter(
+        (r) =>
+          r.title.toLowerCase().includes(searchInput.value.toLowerCase()) ||
+          r.body.toLowerCase().includes(searchInput.value.toLowerCase()) ||
+          r.nick.toLowerCase().includes(searchInput.value.toLowerCase())
+      );
+
+      if (sortSelect.value === "newest") filtered.sort((a, b) => b.id - a.id);
+      else if (sortSelect.value === "oldest") filtered.sort((a, b) => a.id - b.id);
+      else if (sortSelect.value === "top")
+        filtered.sort((a, b) => (b.upvotes - b.downvotes) - (a.upvotes - a.downvotes));
+
+      if (filtered.length === 0) {
+        rantsDiv.innerHTML = "<p style='text-align:center;color:#64748b'>No posts yet — start the conversation!</p>";
+        return;
+      }
+
+      filtered.forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "rant";
+        div.innerHTML = `
+          <div class="rant-header">
+            <span>${r.nick} • ${new Date(r.date).toLocaleString()}</span>
+            <button onclick="deleteRant(${r.id})" style="border:none;background:none;color:#f87171;cursor:pointer;">🗑️</button>
+          </div>
+          <div class="rant-title">${r.title}</div>
+          <div class="rant-body">${r.body}</div>
+          <div class="rant-actions">
+            <button onclick="vote(${r.id}, 'up')">▲ ${r.upvotes}</button>
+            <button onclick="vote(${r.id}, 'down')">▼ ${r.downvotes}</button>
+            <button onclick="toggleReplyBox(${r.id})">💬 Reply</button>
+          </div>
+          <div id="reply-box-${r.id}" class="reply-box" style="display:none;">
+            <input type="text" id="reply-nick-${r.id}" placeholder="Nickname (optional)" />
+            <textarea id="reply-text-${r.id}" rows="2" placeholder="Write a reply..."></textarea>
+            <button onclick="addReply(${r.id})">Post Reply</button>
+          </div>
+          <div id="replies-${r.id}">
+            ${r.replies.map(rep => `
+              <div class='reply'>
+                <strong>${rep.nick}</strong> • ${new Date(rep.date).toLocaleString()}<br>
+                ${rep.text}
+              </div>`).join('')}
+          </div>
+        `;
+        rantsDiv.appendChild(div);
+      });
+    }
+
+    function vote(id, type) {
+      rants = rants.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              upvotes: type === "up" ? r.upvotes + 1 : r.upvotes,
+              downvotes: type === "down" ? r.downvotes + 1 : r.downvotes,
+            }
+          : r
+      );
+      saveRants();
+      renderRants();
+    }
+
+    function deleteRant(id) {
+      if (!confirm("Delete this post?")) return;
+      rants = rants.filter((r) => r.id !== id);
+      saveRants();
+      renderRants();
+    }
+
+    function toggleReplyBox(id) {
+      const box = document.getElementById(`reply-box-${id}`);
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    }
+
+    function addReply(id) {
+      const replyNick = sanitize(document.getElementById(`reply-nick-${id}`).value) || "Anon";
+      const replyText = sanitize(document.getElementById(`reply-text-${id}`).value);
+
+      if (!replyText) {
+        alert("Reply cannot be empty.");
+        return;
+      }
+
+      rants = rants.map(r => {
+        if (r.id === id) {
+          return {
+            ...r,
+            replies: [...r.replies, { nick: replyNick, text: moderate(replyText), date: new Date().toISOString() }]
+          };
+        }
+        return r;
+      });
+
+      saveRants();
+      renderRants();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = sanitize(document.getElementById("title").value);
+      const body = sanitize(document.getElementById("body").value);
+      const nick = sanitize(document.getElementById("nickname").value) || "Anonymous";
+
+      if (!body) {
+        alert("Please write something before posting.");
+        return;
+      }
+
+      const rant = {
+        id: Date.now(),
+        title: moderate(title || "Untitled Post"),
+        body: moderate(body),
+        nick,
+        date: new Date().toISOString(),
+        upvotes: 0,
+        downvotes: 0,
+        replies: []
+      };
+
+      rants.unshift(rant);
+      saveRants();
+      form.reset();
+      renderRants();
+    });
+
+    searchInput.addEventListener("input", renderRants);
+    sortSelect.addEventListener("change", renderRants);
+
+    renderRants();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
